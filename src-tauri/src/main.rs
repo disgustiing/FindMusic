@@ -296,9 +296,20 @@ fn reveal_media(path: String) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+async fn delete_media(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let path = PathBuf::from(path);
+        if !path.is_file() || !is_media(&path) {
+            return Err("Файл не найден или его формат не поддерживается".to_string());
+        }
+        trash::delete(&path).map_err(|error| error.to_string())
+    }).await.map_err(|error| error.to_string())?
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![list_drives, scan_media, classify_media, prepare_media, prepare_cover, reveal_media])
+        .invoke_handler(tauri::generate_handler![list_drives, scan_media, classify_media, prepare_media, prepare_cover, reveal_media, delete_media])
         .run(tauri::generate_context!())
         .expect("FindMusic failed to start");
 }

@@ -180,6 +180,32 @@ async function selectFile(file) {
     status.textContent = 'Папка скрыта и будет пропущена при следующем сканировании.';
   });
   details.append(exclude);
+  const remove = document.createElement('button');
+  remove.className = 'delete-button'; remove.textContent = 'Удалить трек';
+  remove.addEventListener('click', async () => {
+    if (!window.confirm(`Переместить файл в корзину?\n\n${file.path}`)) return;
+    remove.disabled = true;
+    if (selected === file && activeMedia) {
+      activeMedia.pause(); activeMedia.removeAttribute('src'); activeMedia.load(); activeMedia = null;
+    }
+    try {
+      await invoke('delete_media', {path: file.path});
+      files = files.filter(item => item.path !== file.path);
+      classifications.delete(file.path);
+      if (selected === file) {
+        selected = null;
+        preview.replaceChildren('Выберите файл из списка');
+        details.replaceChildren();
+      }
+      renderList(); renderFolderGroups();
+      status.textContent = 'Файл перемещён в корзину.';
+    } catch (error) {
+      status.textContent = `Не удалось удалить файл: ${error}`;
+      remove.disabled = false;
+      if (selected === file) selectFile(file);
+    }
+  });
+  details.append(remove);
   try {
     await invoke('prepare_media', {path: file.path});
     if (selected !== file) return;
